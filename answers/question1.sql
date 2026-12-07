@@ -1,0 +1,3 @@
+-- Write your Question 1 answer here.
+-- Reference date: 2026-12-07. Submit with:
+-- python practice.py submit 1 answers/question1.sql

@@ -1,0 +1,3 @@
+-- Write your Question 31 masking answer here.
+-- View the question: python practice.py show 31
+-- Submit: python practice.py submit 31 answers/question31.sql
