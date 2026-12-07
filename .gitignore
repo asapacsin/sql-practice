@@ -1,0 +1,12 @@
+.runtime/
+.vendor/
+.state/
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+answers/*.sql
+!answers/question1.sql
+!answers/question31.sql
