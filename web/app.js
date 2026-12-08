@@ -114,11 +114,11 @@ function tableHtml(columns,rows,limit=200) {
 function problemHtml(q) {
   let task='';
   if(q.id===1) {
-    task=`<h2>Objective</h2><p>Your recruitment team needs a shortlist of bilingual IT employees. Write <strong>one SQL query</strong> that meets every requirement.</p><h2>Requirements</h2><ol><li>Work in the <strong>IT</strong> department.</li><li>Are between <strong>25 and 30 years old, inclusive</strong>, on <strong>2026-12-07</strong>.</li><li>Have an <strong>English / Fluent</strong> language record.</li><li>Have a <strong>Japanese / Fluent</strong> language record.</li><li>May speak additional languages.</li><li>Each qualifying employee appears <strong>once</strong>, even if language records are duplicated.</li></ol><h2>Ordering</h2><p>Sort by age descending. Employees with equal ages may appear in either order.</p>`;
+    task=`<h2>Objective</h2><p>Your recruitment team needs a shortlist of bilingual IT employees. Write <strong>one SQL query</strong> that meets every requirement.</p><h2>Requirements</h2><ol><li>Work in the <strong>IT</strong> department.</li><li>Are <strong>at least 25 years old</strong>, on <strong>2026-12-07</strong>.</li><li>Have an <strong>English / Fluent</strong> language record.</li><li>Have a <strong>Japanese / Fluent</strong> language record.</li><li>May speak additional languages.</li><li>Each qualifying employee appears <strong>once</strong>, even if language records are duplicated.</li></ol><h2>Ordering</h2><p>Sort by age descending. Employees with equal ages may appear in either order.</p>`;
   } else if(q.id===31) {
-    task=`<h2>Objective</h2><p>Mask six-digit codes in customer-facing text. Write <strong>one SQL query</strong> over ${code('masking_cases')} that transforms each ${code('input_text')} into ${code('masked_text')}.</p><h2>Requirements</h2><ol><li>Replace <strong>every run of exactly six ASCII digits</strong> (${code('0–9')}) with ${code('******')}.</li><li>A matching run can appear anywhere, including next to letters or punctuation.</li><li>Do not mask any part of a run containing <strong>seven or more digits</strong>.</li><li>Preserve all surrounding text, spaces, punctuation and line breaks.</li><li>Preserve NULL and empty strings. Keep one row per ${code('case_id')}, including duplicate input texts.</li><li>Leading zeroes count as digits. Non-ASCII digits remain unchanged.</li></ol><h2>Examples</h2>${tableHtml(['input_text','masked_text'],[['123456','******'],['ID 123456','ID ******'],['1234567','1234567'],['A123456B','A******B'],['123456-654321','******-******'],['123456 (%d)','****** (%d)'],[null,null]])}<p class="sample-label">${code('%d')} means a numeric pattern in the discussion; it is not a required suffix.</p><h2>Ordering</h2><p>Order by ${code('case_id')} ascending.</p>`;
+    task=`<h2>Task: create a stored function</h2><p>${escapeHtml(q.task)}</p><h2>Examples</h2>${tableHtml(['input','function result'],[['123456','******'],['123456(7)','******(*)'],['000001(0)','******(*)'],['1234567','1234567'],['123456(78)','123456(78)'],['ID 123456','ID 123456'],[null,null]])}<h2>Function signature</h2><div class="columns-box">${code('mask_sensitive(p_text VARCHAR(500)) RETURNS VARCHAR(500)')}</div><p>Complete the CREATE FUNCTION template in the editor. Run Code creates and calls your function on visible inputs. Submit Code tests it against all datasets. Nonmatching inputs are unchanged.</p>`;
   } else task=`<h2>Task</h2><p>${escapeHtml(q.task)}</p>`;
-  return `<p class="eyebrow">CHALLENGE ${q.id}</p><h1>${escapeHtml(q.title)}</h1><div class="problem-meta"><span class="difficulty">Level ${q.level}</span><span>SQL · MySQL 8.0</span><span>${q.minutes} min interview</span></div>${task}<h2>Required output</h2><div class="columns-box">${q.columns.map(code).join(' ')}</div><p class="note">Write a single read-only query. Run Code checks visible data. Submit Code evaluates your answer against the visible dataset and three hidden datasets. Solutions unlock after an attempt and a completed session.</p>`;
+  return `<p class="eyebrow">CHALLENGE ${q.id}</p><h1>${escapeHtml(q.title)}</h1><div class="problem-meta"><span class="difficulty">Level ${q.level}</span><span>SQL · MySQL 8.0</span><span>${q.minutes} min interview</span></div>${task}<h2>Required output</h2><div class="columns-box">${q.columns.map(code).join(' ')}</div><p class="note">${q.kind==='function'?'Submit a complete CREATE FUNCTION definition.':'Write a single read-only query.'} Run Code checks visible data. Submit Code evaluates your answer against the visible dataset and three hidden datasets. Solutions unlock after an attempt and a completed session.</p>`;
 }
 async function renderTab(tab) {
   state.tab=tab;
@@ -161,7 +161,7 @@ async function loadQuestion(id) {
   state.q=q;state.busy=false;
   $('question-select').value=String(id);
   $('file-name').textContent=`question${id}.sql`;
-  editor.value=q.draft||starter;editor.scrollTop=0;editor.scrollLeft=0;
+  editor.value=(q.kind==='function' && !/^\s*(CREATE|DELIMITER)/i.test(q.draft) ? q.starter : q.draft)||q.starter||starter;editor.scrollTop=0;editor.scrollLeft=0;
   $('save-status').textContent='Draft saved locally';refreshEditor();syncSession(q.session);
   $('results').innerHTML='<div class="empty-results"><span class="empty-icon">⌘</span><strong>Your results appear here</strong><p>Edit your SQL above. Run checks visible data;<br>Submit checks every test dataset.</p></div>';
   $('result-status').textContent='Ready';$('result-status').className='result-label';$('finish-review').classList.add('hidden');
@@ -221,7 +221,7 @@ $('finish-review').onclick=async()=>{
 };
 $('reset-editor').onclick=()=>{
   if(!window.confirm('Replace this SQL draft with a blank starter?'))return;
-  editor.focus();editor.select();document.execCommand('insertText',false,starter);refreshEditor();saveDraft().catch(()=>{});
+  editor.focus();editor.select();document.execCommand('insertText',false,state.q.starter||starter);refreshEditor();saveDraft().catch(()=>{});
 };
 $('theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('sql-practice-theme',document.body.classList.contains('dark')?'dark':'light');$('theme').textContent=document.body.classList.contains('dark')?'Light theme':'Dark theme';};
 if(localStorage.getItem('sql-practice-theme')==='dark'){$('theme').click();}

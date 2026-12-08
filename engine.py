@@ -135,13 +135,21 @@ def compare(expected,actual,order):
 
 def judge(q,sql):
     try:
-        validate(sql)
+        if q.get('kind')=='function':
+            from function_judge import validate_function
+            validate_function(sql)
+        else:
+            validate(sql)
     except ValueError as exc:
         return dict(pass_=False,category='read-only / syntax',message=str(exc),case='validation')
     for index,schema in enumerate(config()['schemas']):
         try:
             expected=execute(q['sql'],schema)
-            actual=execute(sql,schema,validated=True)
+            if q.get('kind')=='function':
+                from function_judge import execute_function
+                actual=execute_function(sql,schema)
+            else:
+                actual=execute(sql,schema,validated=True)
             result=compare(expected,actual,q['order'])
         except ValueError as exc:
             result=dict(pass_=False,category='execution error',message=str(exc))

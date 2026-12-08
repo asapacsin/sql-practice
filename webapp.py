@@ -46,6 +46,8 @@ def public_question(q):
         'session':progress.active(q['id']),
         'tables':(['masking_cases'] if 'string_patterns' in q['tags'] else ['employees','departments','languages'] if q['id']==1 else TABLES),
         'attempts':progress.history(q['id']),
+        'kind':q.get('kind','query'),
+        'starter':__import__('function_judge').STARTER if q.get('kind')=='function' else '-- Write your SQL here.\n\n',
     }
 
 def interview_active():
@@ -92,7 +94,7 @@ def review(q):
     return {'attempt_id':attempt['id'],'passed':bool(attempt['passed']),
         'sql':attempt['sql'],'feedback':json.loads(attempt['feedback']),
         'notes':[REVIEW_NOTES[tag] for tag in q['tags'] if tag in REVIEW_NOTES],
-        'reference':q['sql'],'alternative':alternative(q)}
+        'reference':q.get('solution',q['sql']),'alternative':alternative(q)}
 
 class PracticeServer(ThreadingHTTPServer):
     daemon_threads=True
@@ -189,7 +191,12 @@ class Handler(BaseHTTPRequestHandler):
                 sql=body.get('sql',''); save_draft(q['id'],sql)
                 if not sql.strip():
                     raise ValueError('Write your SQL before running it.')
-                started=time.monotonic(); columns,rows=execute(sql,config()['schemas'][0])
+                started=time.monotonic()
+                if q.get('kind')=='function':
+                    from function_judge import execute_function
+                    columns,rows=execute_function(sql,config()['schemas'][0])
+                else:
+                    columns,rows=execute(sql,config()['schemas'][0])
                 return self.respond({'columns':columns,'rows':rows,'execution_ms':round((time.monotonic()-started)*1000)})
             if path=='/api/finish':
                 progress.finish(q['id']); return self.respond({'finished':True})

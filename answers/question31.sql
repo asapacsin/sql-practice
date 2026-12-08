@@ -1,3 +1,8 @@
--- Write your Question 31 masking answer here.
--- View the question: python practice.py show 31
--- Submit: python practice.py submit 31 answers/question31.sql
+CREATE FUNCTION mask_sensitive(p_text VARCHAR(500))
+RETURNS VARCHAR(500)
+DETERMINISTIC
+NO SQL
+BEGIN
+    -- Write your function logic here.
+    RETURN NULL;
+END;

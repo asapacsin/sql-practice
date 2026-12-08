@@ -74,7 +74,11 @@ def solve(q,mode='practice',minutes=None):
             if not lines or not '\n'.join(lines).strip():
                 print('Enter SQL first.'); continue
             try:
-                result=main(['submit',str(q['id']),str(draft)] if command=='/submit' else ['run',str(draft)])
+                if command=='/run' and q.get('kind')=='function':
+                    from function_judge import execute_function
+                    output_table(*execute_function(sql_file(draft),config()['schemas'][0]));result=0
+                else:
+                    result=main(['submit',str(q['id']),str(draft)] if command=='/submit' else ['run',str(draft)])
             except Exception as exc:
                 print('ERROR: '+str(exc)); continue
             if command=='/submit' and (result==0 or mode=='interview'):
@@ -216,7 +220,7 @@ def main(argv=None):
         for tag in q['tags']:
             if tag in REVIEW_NOTES:
                 print('- '+REVIEW_NOTES[tag])
-        print('\nReference solution (unlocked after completion):\n'+q['sql']+';')
+        print('\nReference solution (unlocked after completion):\n'+q.get('solution',q['sql'])+';')
         print('\nAlternative solution:\n'+alternative(q)+';')
         if q['id']>max(item['id'] for item in QUESTIONS):
             print('This alternative composes the result as a derived table and reapplies the output order. Compare its execution shape with the reference; it is a composition alternative, not a different algorithm.')

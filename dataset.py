@@ -28,7 +28,8 @@ def masking_data(seed=0):
         texts.extend(['hidden '+''.join(r.choice('0123456789') for _ in range(n))+'!' for n in [5,6,7,12,6,6]])
         texts.extend([f'{r.randrange(1000000):06d} / {r.randrange(1000000):06d}',str(r.randrange(1000000)).zfill(6)+' (%d)'])
         r.shuffle(texts)
-    return [(seed*1000+i,text) for i,text in enumerate(texts,1)]
+    extra=['123456(7)','000000(0)','987654(9)','123456(78)','12345(7)','1234567(8)','123456 ()','123456(٧)','123456(7)extra',' 123456','123456\n','123456(7)\n','123456(7) 654321(0)']
+    return [(seed*1000+i,text) for i,text in enumerate(texts+extra,1)]
 
 def data(seed=0):
     r = random.Random(731 + seed)

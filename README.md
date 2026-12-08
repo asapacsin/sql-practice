@@ -1,6 +1,6 @@
 # SQL Practice
 
-A local SQL interview workspace with an editable browser code editor, MySQL **8.0.46**, 30 interview questions plus a digit-masking challenge, automatic judging on visible and hidden datasets, and progress tracking. Practice without AI assistance or an online account. SQL runs in MySQL; SQLite only stores learning history.
+A local SQL interview workspace with an editable browser code editor, MySQL **8.0.46**, 30 interview questions plus a digit-masking challenge, automatic judging on visible and hidden datasets, and progress tracking. Practice without AI assistance or an online account. SQL runs in MySQL; SQLite only stores learning history. The employee challenge requires age 25 or older; the masking challenge requires a CREATE FUNCTION submission.
 
 ![SQL Practice workspace showing the masking question, editable SQL code pane, and Run Code and Submit Code buttons](docs/sql-practice.png)
 
@@ -134,19 +134,21 @@ At the `sql>` prompt, enter your own SQL. Enter `/submit` on its own line to jud
 
 For a timed editor, use `python practice.py solve 31 --mode interview --minutes 15`. One submission ends the interview. `/run` remains disabled during interviews.
 
-Question 31 asks you to mask each maximal run of exactly six ASCII digits with six asterisks, preserving surrounding text and longer/shorter digit runs. It is an SQL function/expression exercise: submit one SELECT over `masking_cases(case_id, input_text)` returning `case_id, input_text, masked_text`, ordered by `case_id`. No stored routine installation is needed.
+Question 31 is a **MySQL stored-function exercise**. Submit a complete `CREATE FUNCTION mask_sensitive(p_text VARCHAR(500)) RETURNS VARCHAR(500)` definition, declared `DETERMINISTIC NO SQL`. Both `RETURN expression` and `BEGIN ... END` bodies are supported. The editor provides an unfinished function template with no reference logic. Run Code creates the function in a temporary schema and calls it on visible inputs; Submit Code repeats this on visible and hidden datasets.
 
-| Input | Required output |
+Match the entire input against either six ASCII digits or six ASCII digits followed immediately by one digit in parentheses. Mask all digits in a matching identifier, including the parenthesized digit. Preserve NULL and leave nonmatching inputs unchanged.
+
+| Input | Function result |
 | --- | --- |
 | `123456` | `******` |
-| `ID 123456` | `ID ******` |
-| `123456 (%d)` | `****** (%d)` |
+| `123456(7)` | `******(*)` |
+| `000001(0)` | `******(*)` |
 | `1234567` | `1234567` |
-| `A123456B` | `A******B` |
-| `123456-654321` | `******-******` |
+| `123456(78)` | `123456(78)` |
+| `ID 123456` | `ID 123456` |
 | NULL | NULL |
 
-Here `%d` is numeric-pattern notation in the exercise discussion, not a required suffix. If literal `(%d)` text appears in an input, preserve it. Leading zeroes count as digits; non-ASCII digits stay unchanged. Empty strings and duplicate inputs are included. There are 27 visible inputs and varied hidden inputs. Use `python practice.py sample masking_cases --limit 27` to inspect them. The separate starter file `answers/question31.sql` also works with `python practice.py submit 31 answers/question31.sql`. No solution is displayed before your attempt.
+Use `answers/question31.sql` for file submissions. The test harness generates `case_id, input_text, masked_text` by calling your function; those are test-result columns, not a SELECT you need to submit. The original employee question remains a SELECT exercise using `employees`, `departments` and `languages`, with **age at least 25**, IT, fluent English and fluent Japanese. There is no upper age limit.
 
 Existing installations are upgraded automatically by `python practice.py start`; `python practice.py upgrade` explicitly adds the masking data without resetting original data or learning history. If an older generated question used number 31, it and its attempts are moved together to an unused ID.
 
@@ -207,7 +209,7 @@ Question 1 is the initial interview benchmark and intentionally spans several la
 - Values and row multiplicities must match. An unwanted duplicate fails even if every distinct value is correct. NULL differs from empty text and zero. Numeric results compare as numbers; numeric text is not a number.
 - Required sort keys are checked. Rows tied on all requested keys can appear in either order, including Question 1's age ties.
 - Every submission must pass the visible dataset and all three hidden datasets. Visible-result hard-coding is tested and rejected.
-- Exactly one SELECT is allowed, including CTEs, subqueries, unions and window functions. The SQL parser rejects mutations, locks, executable comments, hints, session variables, schema-qualified access and unapproved functions. Standard MySQL interview SQL is supported; stored routines and arbitrary plugins/UDFs are outside this exercise.
+- Query exercises accept exactly one SELECT, including CTEs, subqueries, unions and window functions. Question 31 instead accepts one CREATE FUNCTION definition and runs it under a limited temporary account. The SQL parser rejects mutations, locks, executable comments, hints, session variables, schema-qualified access and unapproved functions. Standard MySQL interview SQL is supported; stored routines and arbitrary plugins/UDFs are outside this exercise.
 - Each execution has a 2.5-second server limit, a cancellation watchdog, a socket timeout, a 5,000-row output cap and a 100 KB SQL limit. Submissions run in read-only transactions under a SELECT-only account, with no FILE or administrative privilege. Managed MySQL also disables local file imports and server-side file export/import.
 - This is a local learning environment. Hidden data and solutions are withheld through the CLI, not cryptographically concealed from the computer owner. Connection credentials are local in `.state/connection.json`; do not share or commit `.state`.
 
@@ -219,7 +221,7 @@ Exit codes: `0` success/PASS, `1` evaluated FAIL, `2` invalid command, unavailab
 python practice.py test
 ```
 
-All 41 automated tests passed on this installation, including 124 question/dataset comparisons with an independent Python business-rule oracle and 124 alternative-solution/dataset checks. Tests also exercise wrong ages, same-row language logic, duplicate multiplication, order/alias/value errors, hard-coding, read-only enforcement, timeouts, row limits, review locks, persistent interview timers, tracking, resets, adaptive generation, incorrect masking, interactive entry for both exercises, upgrades and stopping/restarting the private portable server. Browser API tests verify real MySQL Run/Submit behavior for both focus questions, draft persistence, schema/sample data, history, review locks and same-origin protection. Tests use temporary progress databases and preserve your attempts. JavaScript syntax was checked with Node. The Docker and existing-server setup options are supplied but were not exercised here because neither backend was installed.
+All 45 automated tests passed on this installation, including 124 question/dataset comparisons with an independent Python business-rule oracle and 124 alternative-solution/dataset checks. Tests also exercise wrong ages, same-row language logic, duplicate multiplication, order/alias/value errors, hard-coding, read-only enforcement, timeouts, row limits, review locks, persistent interview timers, tracking, resets, adaptive generation, stored-function compilation, check-digit masking, function timeouts and temporary-schema cleanup, incorrect masking, interactive entry for both exercises, upgrades and stopping/restarting the private portable server. Browser API tests verify real MySQL Run/Submit behavior for both focus questions, draft persistence, schema/sample data, history, review locks and same-origin protection. Tests use temporary progress databases and preserve your attempts. JavaScript syntax was checked with Node. The Docker and existing-server setup options are supplied but were not exercised here because neither backend was installed.
 
 ## Reset practice progress
 

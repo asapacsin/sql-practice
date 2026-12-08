@@ -164,10 +164,13 @@ def upgrade():
                 c.execute(DDL[-1]); added+=1
             c.execute('SELECT case_id,input_text FROM masking_cases ORDER BY case_id')
             existing=list(c.fetchall()); expected=masking_data(seed)
-            if not existing:
-                c.executemany('INSERT INTO masking_cases VALUES (%s,%s)',expected)
-            elif existing!=expected:
+            expected_map=dict(expected)
+            if any(cid not in expected_map or expected_map[cid]!=text for cid,text in existing):
                 raise ValueError(f'{schema}.masking_cases differs from the practice dataset; preserving it rather than overwriting.')
+            existing_ids={row[0] for row in existing}
+            missing=[row for row in expected if row[0] not in existing_ids]
+            if missing:
+                c.executemany('INSERT INTO masking_cases VALUES (%s,%s)',missing)
     return added
 
 def stop():

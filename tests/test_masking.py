@@ -19,15 +19,10 @@ class MaskingJudge(unittest.TestCase):
                 sql=f'SELECT case_id,input_text,{expr} masked_text FROM masking_cases ORDER BY case_id'
                 self.assertFalse(judge(q,sql)['pass_'])
 
-    def test_visible_hardcoding_fails_hidden(self):
-        q=get_question(31)
-        columns,rows=execute(q['sql'],config()['schemas'][0])
-        # Let MySQL safely quote embedded newlines and Unicode for this regression.
-        from engine import connect
-        with connect(schema=config()['schemas'][0]) as con:
-            query=' UNION ALL '.join('SELECT '+','.join(con.escape(value)+' AS '+column for column,value in zip(columns,row)) for row in rows)+' ORDER BY case_id'
-        verdict=judge(q,query)
-        self.assertFalse(verdict['pass_']); self.assertEqual(verdict['case'],'hidden 1')
+    def test_select_submission_is_rejected_for_function_exercise(self):
+        verdict=judge(get_question(31),'SELECT 1')
+        self.assertFalse(verdict['pass_'])
+        self.assertIn('CREATE FUNCTION',verdict['message'])
 
     def test_upgrade_is_idempotent(self):
         self.assertEqual(runtime.upgrade(),0)
@@ -44,7 +39,7 @@ class InteractiveWorkflow(unittest.TestCase):
 
     def test_interactive_masking_pass(self):
         draft_root=Path(self.tmp.name)
-        lines=[get_question(31)['sql'],'/submit']
+        lines=[get_question(31)['solution'],'/submit']
         with patch.object(practice,'ROOT',draft_root),patch('builtins.input',side_effect=lines):
             status,out=self.cli('solve','31')
         self.assertEqual(status,0); self.assertIn('PASS',out)
@@ -59,7 +54,7 @@ class InteractiveWorkflow(unittest.TestCase):
         commands=['SELECT 1','/run','/submit','/clear','SELECT 2','/quit']
         with patch.object(practice,'ROOT',Path(self.tmp.name)),patch('builtins.input',side_effect=commands):
             status,out=self.cli('solve','31')
-        self.assertEqual(status,0); self.assertIn('FAIL',out); self.assertIn('1 row(s)',out)
+        self.assertEqual(status,0); self.assertIn('FAIL',out); self.assertIn('CREATE FUNCTION',out)
         self.assertIn('Draft cleared',out); self.assertIsNotNone(progress.active(31))
         self.assertEqual((Path(self.tmp.name)/'.state/drafts/question31.sql').read_text().strip(),'SELECT 2')
 

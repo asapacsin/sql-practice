@@ -104,6 +104,24 @@ question(31,3,'Mask six-digit codes in text',
     'string_patterns',[('case_id','asc')]),
 ]
 
+QUESTIONS[0]['task']='Using employees, departments and languages, return IT employees aged at least 25 on 2026-12-07 who have both English/Fluent and Japanese/Fluent records. There is no upper age limit. Additional languages are allowed. Return each employee once, despite duplicate language rows. Sort by age descending; age ties may appear in any order.'
+QUESTIONS[0]['sql']=QUESTIONS[0]['sql'].replace(f'{AGE} BETWEEN 25 AND 30',f'{AGE} >= 25')
+MASK_SOLUTION="""CREATE FUNCTION mask_sensitive(p_text VARCHAR(500))
+RETURNS VARCHAR(500)
+DETERMINISTIC NO SQL
+BEGIN
+    IF CHAR_LENGTH(p_text)=6 AND p_text REGEXP '^[0-9]{6}$' THEN
+        RETURN '******';
+    ELSEIF CHAR_LENGTH(p_text)=9 AND p_text REGEXP '^[0-9]{6}[(][0-9][)]$' THEN
+        RETURN '******(*)';
+    END IF;
+    RETURN p_text;
+END;"""
+QUESTIONS[30].update(kind='function',title='Create a function to mask numeric identifiers',
+    task='Create the MySQL stored function mask_sensitive(p_text VARCHAR(500)) RETURNS VARCHAR(500), declared DETERMINISTIC NO SQL. Match these whole-input formats: exactly six ASCII digits, or exactly six ASCII digits followed immediately by one digit in parentheses. Return ****** for 123456 and ******(*) for 123456(7). Mask the parenthesized digit too. Preserve NULL and leave every nonmatching input unchanged, including longer numbers, spaces, letters and malformed parentheses. Leading zeroes are allowed. Submit the full CREATE FUNCTION definition; RETURN expressions and BEGIN ... END bodies are supported. The judge calls your function on every visible and hidden input; do not submit a SELECT query.',
+    sql="SELECT case_id,input_text,CASE WHEN CHAR_LENGTH(input_text)=6 AND input_text REGEXP '^[0-9]{6}$' THEN '******' WHEN CHAR_LENGTH(input_text)=9 AND input_text REGEXP '^[0-9]{6}[(][0-9][)]$' THEN '******(*)' ELSE input_text END masked_text FROM masking_cases ORDER BY case_id",
+    solution=MASK_SOLUTION)
+
 def get_question(n, extra=()):
     for q in list(QUESTIONS)+list(extra):
         if q['id']==n:
@@ -132,8 +150,10 @@ def targeted_question(n, tag, variant):
     return question(n,3,f'Targeted {tag}: bilingual eligibility',task,'employee_id,name,age,department_name',sql,f'{tag},multi_row,age,duplicates',[('age','desc'),('employee_id','asc')])
 
 def alternative(q):
+    if q.get('kind')=='function':
+        return "CREATE FUNCTION mask_sensitive(p_text VARCHAR(500)) RETURNS VARCHAR(500) DETERMINISTIC NO SQL RETURN CASE WHEN CHAR_LENGTH(p_text)=6 AND p_text REGEXP '^[0-9]{6}$' THEN '******' WHEN CHAR_LENGTH(p_text)=9 AND p_text REGEXP '^[0-9]{6}[(][0-9][)]$' THEN '******(*)' ELSE p_text END;"
     if q['id'] in (1,13):
-        extra=f"AND d.department_name='IT' AND {AGE} BETWEEN 25 AND 30" if q['id']==1 else ''
+        extra=f"AND d.department_name='IT' AND {AGE} >= 25" if q['id']==1 else ''
         jp='Basic' if q['id']==14 else 'Fluent'
         columns=f'e.employee_id,e.name,{AGE} age,d.department_name' if q['id']==1 else 'e.employee_id,e.name'
         group='e.employee_id,e.name,e.birth_date,d.department_name' if q['id']==1 else 'e.employee_id,e.name'

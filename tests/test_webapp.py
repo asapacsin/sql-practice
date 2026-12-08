@@ -43,25 +43,25 @@ class BrowserEditorAPI(unittest.TestCase):
         _,schemas=self.request('/api/schema?question=31')
         self.assertEqual(schemas[0]['name'],'masking_cases')
         _,sample=self.request('/api/sample?question=31&table=masking_cases')
-        self.assertEqual(sample['columns'],['case_id','input_text']);self.assertEqual(len(sample['rows']),27)
+        self.assertEqual(sample['columns'],['case_id','input_text']);self.assertEqual(len(sample['rows']),30)
         sql='-- My editable draft\nSELECT 1;\n'
         self.assertEqual(self.request('/api/draft',{'question':31,'sql':sql})[0],200)
         _,q=self.request('/api/question?question=31');self.assertEqual(q['draft'],sql)
     def test_run_query_shows_real_results_and_errors_without_recording_attempt(self):
-        status,output=self.request('/api/run',{'question':31,'sql':'SELECT case_id,input_text FROM masking_cases ORDER BY case_id LIMIT 2'})
+        status,output=self.request('/api/run',{'question':1,'sql':'SELECT case_id,input_text FROM masking_cases ORDER BY case_id LIMIT 2'})
         self.assertEqual(status,200);self.assertEqual(len(output['rows']),2)
-        status,error=self.request('/api/run',{'question':31,'sql':'SELECT missing_column FROM masking_cases'})
+        status,error=self.request('/api/run',{'question':1,'sql':'SELECT missing_column FROM masking_cases'})
         self.assertEqual(status,400);self.assertIn('1054',error['error']);self.assertEqual(progress.history(),[])
     def test_both_focus_questions_submit_through_existing_judge(self):
         for qid in (1,31):
-            status,result=self.request('/api/submit',{'question':qid,'sql':get_question(qid)['sql'],'mode':'practice'})
+            status,result=self.request('/api/submit',{'question':qid,'sql':get_question(qid).get('solution',get_question(qid)['sql']),'mode':'practice'})
             self.assertEqual(status,200);self.assertTrue(result['passed']);self.assertIsNone(result['session'])
             status,review=self.request(f'/api/review?question={qid}')
             self.assertEqual(status,200);self.assertIn('reference',review)
         self.assertEqual(len(progress.history()),2)
     def test_failed_practice_requires_finish_before_review(self):
         _,result=self.request('/api/submit',{'question':31,'sql':'SELECT 1'})
-        self.assertFalse(result['passed']);self.assertEqual(result['feedback']['category'],'column names')
+        self.assertFalse(result['passed']);self.assertEqual(result['feedback']['category'],'read-only / syntax')
         self.assertEqual(self.request('/api/review?question=31')[0],400)
         self.assertEqual(self.request('/api/finish',{'question':31})[0],200)
         self.assertEqual(self.request('/api/review?question=31')[0],200)

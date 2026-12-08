@@ -24,7 +24,7 @@ def expected(n,seed):
     def current(eid): return max(salaries[eid])[1] if salaries[eid] else None
     rows=[]
     if n==1:
-        rows=[(e[0],e[1],age(e),deps[e[3]]) for e in es.values() if deps.get(e[3])=='IT' and age(e) is not None and 25<=age(e)<=30 and bilingual(e[0])]
+        rows=[(e[0],e[1],age(e),deps[e[3]]) for e in es.values() if deps.get(e[3])=='IT' and age(e) is not None and age(e)>=25 and bilingual(e[0])]
     elif n==2:
         rows=[(e[0],e[1],age(e)) for e in es.values() if age(e)==25]
     elif n==3:
@@ -106,5 +106,5 @@ def expected(n,seed):
     elif n==30:
         rows=[(e[0],e[1],age(e),current(e[0]),len({a[2] for a in apps[e[0]] if a[4]=='accepted'})) for e in es.values() if deps.get(e[3])=='IT' and age(e) is not None and 25<=age(e)<=30 and bilingual(e[0])]
     elif n==31:
-        rows=[(cid,text,None if text is None else re.sub(r'[0-9]+',lambda match:'******' if len(match[0])==6 else match[0],text)) for cid,text in d['masking_cases']]
+        rows=[(cid,text,None if text is None else ('******' if re.fullmatch(r'[0-9]{6}',text) else '******(*)' if re.fullmatch(r'[0-9]{6}\([0-9]\)',text) else text)) for cid,text in d['masking_cases']]
     return rows
