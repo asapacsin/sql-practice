@@ -236,3 +236,12 @@ If this folder is moved, the portable MySQL paths in `.runtime/my.ini` must be u
 ## First question
 
 Use `python practice.py show 1` for the complete prompt. Write your answer in `answers/question1.sql`. The starter file contains no solution or hint.
+
+## Completed attempts
+
+The `solutions/` directory contains corrected submissions saved after attempts. Open these only when reviewing completed exercises:
+
+- [Question 1: bilingual IT employees](solutions/question1.sql): links each language row to the employee, calculates exact age on the fixed reference date, and sorts by age descending.
+- [Question 31: masking function](solutions/question31.sql): checks exact input length so a trailing newline does not match an identifier format.
+
+Both saved submissions pass the visible dataset and all three hidden datasets. The browser and `answers/` starter templates remain available for fresh practice.
